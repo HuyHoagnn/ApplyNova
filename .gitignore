@@ -1,4 +1,7 @@
 node_modules/
+.next/
 dist/
 .env
-uploads/
+.env.local
+*.log
+.DS_Store
