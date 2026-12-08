@@ -1,179 +1,154 @@
-# CV Market — Nền tảng Tạo CV & Chợ Tuyển Dụng Trực Tuyến
+# ApplyNova — Chợ CV & Tuyển dụng
 
-Hệ thống Full-Stack kết hợp giữa **Trình tạo CV trực quan (Live CV Builder)**, **Chợ nhân tài (Reverse Recruitment)** — nơi ứng viên công khai hồ sơ để nhà tuyển dụng chủ động săn đón — và **Cổng việc làm truyền thống** (ứng viên tự tìm kiếm công ty và nộp hồ sơ trực tiếp).
+ApplyNova là ứng dụng web demo kết nối ứng viên và nhà tuyển dụng. Ứng viên có thể tạo CV, công khai CV trên Chợ CV hoặc ứng tuyển tin tuyển dụng. Nhà tuyển dụng có thể đăng tin, tìm hồ sơ công khai và gửi lời mời kết nối.
 
-- **Frontend URL:** `http://localhost:3000`
-- **Backend API URL:** `http://localhost:4000/api`
-- **Database:** MySQL 8.0 (`cv_market`)
+> Đây là dự án demo. Một số nội dung trên trang chủ và danh sách công ty là dữ liệu mẫu; không xem các con số hiển thị như thống kê vận hành thực tế.
 
----
+## Công nghệ
 
-## 1. Tech Stack
+| Thành phần | Công nghệ |
+| --- | --- |
+| Frontend | Next.js 15, React 19, TypeScript, Tailwind CSS |
+| Backend API | Node.js, Express, TypeScript |
+| Cơ sở dữ liệu | PostgreSQL trên Supabase, kết nối bằng `pg` |
+| Xác thực | JWT trong cookie `httpOnly`, `bcryptjs`, middleware phân quyền |
 
-| Thành phần | Công nghệ sử dụng |
-| :--- | :--- |
-| **Frontend** | Next.js (App Router), React, TypeScript, Tailwind CSS |
-| **Backend** | Node.js, Express.js, TypeScript, `mysql2/promise` |
-| **Database** | MySQL 8.0 (Quản lý qua MySQL Workbench) |
-| **Xác thực & Bảo mật** | JWT (`Access Token` + `Refresh Token` qua `httpOnly Cookie`), `bcrypt`, RBAC Middleware |
-| **Upload & Lưu trữ** | `Multer` (Upload Avatar, Logo công ty, file PDF CV đính kèm) |
+Supabase cung cấp PostgreSQL cho dự án; Express API cần chạy riêng trên máy local hoặc một dịch vụ hosting Node.js. Frontend hiện gọi Express API, không kết nối trực tiếp tới Supabase.
 
----
+## Chức năng hiện có
 
-## 2. Danh sách chức năng đầy đủ (Full Features)
+### Ứng viên
 
-### A. Phân hệ Xác thực & Phân quyền (Authentication & RBAC)
-- Đăng ký tài khoản với 2 vai trò độc lập: **Ứng viên (`CANDIDATE`)** và **Nhà tuyển dụng (`RECRUITER`)**.
-- Đăng nhập, đăng xuất, tự động cấp lại `Access Token` thông qua `Refresh Token` lưu trong `httpOnly Cookie`.
-- Bảo vệ route cả phía Frontend (Next.js Middleware) lẫn Backend (Express Auth & Role Middleware).
-- Quản lý thông tin cá nhân, đổi mật khẩu, cập nhật ảnh đại diện.
+- Đăng ký, đăng nhập và đăng xuất.
+- Tạo CV bằng form, xem trước theo khổ A4, chọn một trong hai mẫu và lưu nhiều CV.
+- Đặt CV ở chế độ công khai/riêng tư và xem lượt truy cập.
+- Tìm tin tuyển dụng, xem chi tiết và nộp CV đã lưu.
+- Xem lịch sử ứng tuyển và phản hồi lời mời kết nối từ nhà tuyển dụng.
 
-### B. Phân hệ Ứng viên (`CANDIDATE`)
-- **Live CV Builder (Tạo & Sửa CV thời gian thực):**
-  - Giao diện chia đôi màn hình (Split-Screen): Form nhập liệu bên trái, bản xem trước khổ chuẩn **A4 (`210mm x 297mm`)** bên phải.
-  - Hỗ trợ chuyển đổi nhiều mẫu giao diện CV (Tối giản, Hiện đại, Chuyên nghiệp) từ cùng một nguồn dữ liệu JSON.
-  - Xuất trực tiếp CV ra file **PDF** chuẩn in ấn hoặc tải lên file PDF CV có sẵn.
-- **Quản lý trạng thái trên Chợ CV:**
-  - Tạo và lưu trữ nhiều phiên bản CV khác nhau cho từng vị trí ứng tuyển.
-  - Công tắc bật/tắt trạng thái công khai (`is_public`) để hiển thị CV trên Chợ nhân tài.
-  - Thống kê lượt xem CV từ các nhà tuyển dụng (`view_count`).
-- **Tự tìm kiếm việc làm & Công ty:**
-  - Duyệt danh sách công ty đang tuyển dụng, xem chi tiết quy mô, địa điểm, giới thiệu doanh nghiệp.
-  - Lọc tin tuyển dụng theo từ khóa, mức lương, địa điểm, hình thức làm việc (`Onsite`, `Hybrid`, `Remote`).
-  - Chọn một trong các CV đã tạo để ứng tuyển nhanh (hệ thống tự động lưu bản sao cứng `cv_snapshot` tại thời điểm nộp).
-- **Quản lý kết nối & Trạng thái ứng tuyển:**
-  - Xem danh sách lời mời phỏng vấn/kết nối do nhà tuyển dụng chủ động gửi tới; bấm **Chấp nhận** hoặc **Từ chối**.
-  - Theo dõi tiến trình các công việc đã nộp đơn (`Đã nộp` → `NTD đã xem` → `Phỏng vấn` → `Nhận việc` / `Từ chối`).
+### Nhà tuyển dụng
 
-### C. Phân hệ Nhà tuyển dụng (`RECRUITER`)
-- **Hồ sơ Doanh nghiệp (Company Profile):**
-  - Tạo và cập nhật thông tin công ty (tên, logo, website, quy mô nhân sự, địa chỉ, mô tả văn hóa).
-- **Chợ CV — Tìm kiếm & Săn đón nhân tài (`/talents`):**
-  - Duyệt danh sách tất cả các CV đang bật chế độ công khai (`is_public = true`).
-  - Bộ lọc đa tiêu chí: vị trí mong muốn, kỹ năng chuyên môn (`React`, `Next.js`, `Node.js`, `TypeScript`, `MySQL`...), số năm kinh nghiệm.
-  - Xem trước toàn bộ nội dung CV định dạng A4 và bấm **Gửi lời mời kết nối** kèm lời nhắn và vị trí đề xuất.
-- **Quản lý Tin tuyển dụng & Ứng viên:**
-  - Đăng tin tuyển dụng mới, chỉnh sửa nội dung, đóng/mở trạng thái nhận hồ sơ (`OPEN` / `CLOSED`).
-  - Xem danh sách ứng viên đã nộp vào từng tin tuyển dụng, đọc bản `cv_snapshot` và cập nhật trạng thái xử lý hồ sơ.
+- Tạo/cập nhật hồ sơ công ty và đăng tin tuyển dụng.
+- Tìm CV công khai theo từ khóa, kỹ năng và số năm kinh nghiệm.
+- Xem CV và gửi lời mời kết nối tới ứng viên.
+- API hỗ trợ xem ứng viên theo tin tuyển dụng và cập nhật trạng thái hồ sơ.
 
-### D. Phân hệ Quản trị (`ADMIN` - Mở rộng)
-- Duyệt xác thực doanh nghiệp (`is_verified`).
-- Kiểm duyệt nội dung CV công khai và tin tuyển dụng vi phạm.
+## Giới hạn hiện tại
 
----
+- Nút xuất CV mở hộp thoại in của trình duyệt; chưa tạo và lưu file PDF trên server.
+- Chưa có API tải CV PDF/DOCX hoặc tích hợp object storage.
+- Chợ CV giới hạn tối đa 50 kết quả; tìm việc hỗ trợ từ khóa, hình thức làm việc và địa điểm qua API.
+- Chưa có giao diện quản trị riêng, lịch phỏng vấn, audit log hoặc dashboard KPI.
+- Dữ liệu trang chủ và dữ liệu dự phòng của trang công ty có thể là dữ liệu demo tĩnh.
+- Chưa xác nhận kết nối production, kiểm thử bảo mật, hiệu năng hay thử nghiệm người dùng.
 
-## 3. Cấu trúc thư mục dự án (Full Project Structure)
+## Cấu trúc dự án
 
 ```text
-cv-marketplace/
-├── database/                         # Script khởi tạo & dữ liệu mẫu MySQL
-│   ├── schema.sql                    # Tạo database cv_market và toàn bộ bảng
-│   └── seed.sql                      # Dữ liệu mẫu (Users, Companies, CVs, Jobs)
-│
-├── backend/                          # API Server (Node.js + Express + TypeScript)
-│   ├── uploads/                      # Thư mục lưu file upload local (avatars, logos, pdfs)
+.
+├── backend/
+│   ├── database/
+│   │   ├── schema.sql       # Schema PostgreSQL cho Supabase
+│   │   └── seed.sql         # Dữ liệu demo
 │   ├── src/
-│   │   ├── config/
-│   │   │   ├── db.ts                 # Khởi tạo MySQL connection pool (mysql2/promise)
-│   │   │   └── env.ts                # Đọc và kiểm tra biến môi trường (.env)
-│   │   ├── middlewares/
-│   │   │   ├── auth.middleware.ts    # Xác thực JWT (requireAuth) & phân quyền (requireRole)
-│   │   │   ├── upload.middleware.ts  # Cấu hình Multer kiểm tra định dạng & dung lượng file
-│   │   │   └── error.middleware.ts   # Bắt và chuẩn hóa mã lỗi HTTP trả về client
-│   │   ├── controllers/
-│   │   │   ├── auth.controller.ts    # Đăng ký, đăng nhập, refresh token, đăng xuất
-│   │   │   ├── user.controller.ts    # Cập nhật hồ sơ cá nhân, đổi mật khẩu
-│   │   │   ├── cv.controller.ts      # CRUD CV, bật/tắt is_public, lấy danh sách Chợ CV
-│   │   │   ├── company.controller.ts # Tạo/cập nhật thông tin công ty, danh sách công ty
-│   │   │   ├── job.controller.ts     # CRUD tin tuyển dụng, tìm kiếm & lọc việc làm
-│   │   │   ├── application.controller.ts # Nộp CV vào Job (tạo cv_snapshot), đổi trạng thái
-│   │   │   └── connection.controller.ts  # NTD gửi lời mời từ Chợ CV, ứng viên phản hồi
-│   │   ├── services/
-│   │   │   ├── auth.service.ts       # Hash mật khẩu, sinh cặp Access/Refresh Token
-│   │   │   ├── cv.service.ts         # Xử lý dữ liệu JSON CV, tăng view_count
-│   │   │   └── connection.service.ts # Kiểm tra điều kiện kết nối, lưu lịch sử tương tác
-│   │   ├── routes/
-│   │   │   ├── index.ts              # Gom nhóm toàn bộ routes dưới tiền tố /api
-│   │   │   ├── auth.routes.ts
-│   │   │   ├── cv.routes.ts
-│   │   │   ├── company.routes.ts
-│   │   │   ├── job.routes.ts
-│   │   │   ├── application.routes.ts
-│   │   │   └── connection.routes.ts
-│   │   ├── types/
-│   │   │   └── index.ts              # Định nghĩa kiểu dữ liệu Request, Payload, Models
-│   │   ├── utils/
-│   │   │   └── jwt.ts                # Hàm ký và verify Access/Refresh Token
-│   │   └── server.ts                 # Điểm khởi chạy Express app, cấu hình CORS & Cookie
-│   ├── .env                          # Biến môi trường Backend (DB, JWT Secrets)
-│   ├── package.json
-│   └── tsconfig.json
-│
-├── frontend/                         # Web Client (Next.js App Router + React + TypeScript)
-│   ├── public/
-│   │   └── images/                   # Ảnh placeholder, logo mặc định
-│   ├── src/
-│   │   ├── app/
-│   │   │   ├── (auth)/               # Nhóm trang xác thực (layout tối giản)
-│   │   │   │   ├── login/page.tsx
-│   │   │   │   └── register/page.tsx
-│   │   │   ├── (public)/             # Nhóm trang công khai
-│   │   │   │   ├── page.tsx          # Trang chủ (Landing Page + Việc làm & CV nổi bật)
-│   │   │   │   ├── talents/          # Chợ CV (Danh sách & chi tiết hồ sơ ứng viên)
-│   │   │   │   │   ├── page.tsx
-│   │   │   │   │   └── [id]/page.tsx
-│   │   │   │   ├── jobs/             # Danh sách việc làm (Split-screen) & chi tiết Job
-│   │   │   │   │   ├── page.tsx
-│   │   │   │   │   └── [id]/page.tsx
-│   │   │   │   └── companies/        # Danh sách công ty & trang chi tiết từng công ty
-│   │   │   │       ├── page.tsx
-│   │   │   │       └── [id]/page.tsx
-│   │   │   ├── dashboard/            # Khu vực quản trị cá nhân sau đăng nhập
-│   │   │   │   ├── layout.tsx        # Sidebar điều hướng theo vai trò (Ứng viên / NTD)
-│   │   │   │   ├── page.tsx          # Tổng quan thống kê (Lượt xem CV, Lời mời, Đơn ứng tuyển)
-│   │   │   │   ├── cvs/              # Quản lý danh sách CV của ứng viên
-│   │   │   │   │   ├── page.tsx
-│   │   │   │   │   ├── create/page.tsx     # Trình tạo CV mới (Live Builder)
-│   │   │   │   │   └── [id]/edit/page.tsx  # Chỉnh sửa CV hiện có
-│   │   │   │   ├── applications/page.tsx   # Lịch sử ứng tuyển của ứng viên
-│   │   │   │   ├── connections/page.tsx    # Lời mời kết nối (nhận được / đã gửi)
-│   │   │   │   ├── company/page.tsx        # Quản lý hồ sơ công ty (dành cho NTD)
-│   │   │   │   └── recruiter-jobs/         # Quản lý tin tuyển dụng & hồ sơ nộp vào (NTD)
-│   │   │   │       ├── page.tsx
-│   │   │   │       ├── create/page.tsx
-│   │   │   │       └── [id]/applicants/page.tsx
-│   │   │   ├── globals.css           # Tailwind CSS + quy tắc CSS chuẩn in khổ A4 (@media print)
-│   │   │   └── layout.tsx            # Root Layout, font chữ (Inter / Plus Jakarta Sans)
-│   │   ├── components/
-│   │   │   ├── cv-builder/
-│   │   │   │   ├── CVFormEditor.tsx  # Form nhập thông tin cá nhân, học vấn, kinh nghiệm, dự án
-│   │   │   │   ├── CVPreviewA4.tsx   # Khung hiển thị tờ A4 tỷ lệ chuẩn
-│   │   │   │   └── templates/        # Các mẫu giao diện CV (MinimalTemplate, ModernTemplate)
-│   │   │   ├── jobs/
-│   │   │   │   ├── JobCard.tsx       # Thẻ hiển thị tóm tắt công việc
-│   │   │   │   ├── JobFilterBar.tsx  # Thanh lọc theo lương, địa điểm, hình thức làm việc
-│   │   │   │   └── ApplyModal.tsx    # Hộp thoại chọn CV và viết thư giới thiệu khi ứng tuyển
-│   │   │   ├── talents/
-│   │   │   │   ├── TalentCard.tsx    # Thẻ ứng viên trên Chợ CV
-│   │   │   │   └── ConnectModal.tsx  # Hộp thoại NTD gửi lời mời phỏng vấn cho ứng viên
-│   │   │   ├── layout/
-│   │   │   │   ├── Navbar.tsx        # Thanh điều hướng chính
-│   │   │   │   ├── Sidebar.tsx       # Thanh menu bên trái trong Dashboard
-│   │   │   │   └── Footer.tsx
-│   │   │   └── ui/                   # Thư viện UI cơ bản (Button, Input, Badge, Switch, Skeleton)
-│   │   ├── context/
-│   │   │   └── AuthContext.tsx       # Quản lý trạng thái đăng nhập và thông tin User toàn cục
-│   │   ├── lib/
-│   │   │   ├── axios.ts              # Axios instance + Interceptor tự động refresh token khi 401
-│   │   │   └── formatters.ts         # Định dạng tiền tệ (VNĐ/USD), ngày tháng, kinh nghiệm
-│   │   └── types/
-│   │       ├── auth.ts
-│   │       ├── cv.ts                 # Interface cấu trúc JSON của CV
-│   │       ├── job.ts
-│   │       └── connection.ts
-│   ├── .env.local                    # Biến môi trường Frontend
-│   ├── next.config.ts
-│   ├── package.json
-│   └── tsconfig.json
-│
-└── README.md                         # Tài liệu tổng quan toàn bộ dự án
+│   │   ├── config/          # Cấu hình môi trường và PostgreSQL pool
+│   │   ├── controllers/     # Xử lý API
+│   │   ├── middlewares/     # Xác thực và phân quyền
+│   │   ├── routes/          # Định tuyến API
+│   │   └── index.ts         # Khởi chạy Express
+│   ├── .env.example
+│   └── package.json
+└── frontend/
+    ├── src/
+    │   ├── app/             # Các trang Next.js
+    │   ├── components/      # Thành phần giao diện
+    │   └── lib/             # API client, auth context và kiểu dữ liệu
+    └── package.json
+```
+
+## Chạy backend
+
+### 1. Tạo database trên Supabase
+
+1. Tạo hoặc mở project Supabase.
+2. Trong **SQL Editor**, chạy nội dung `backend/database/schema.sql`.
+3. Nếu cần dữ liệu minh họa, chỉ trên database demo mới, chạy tiếp `backend/database/seed.sql`.
+
+Schema hiện dùng PostgreSQL. Không chạy các file này trên MySQL. Nếu database đã có dữ liệu hoặc bảng cũ, hãy sao lưu và kiểm tra trước khi áp dụng.
+
+### 2. Cấu hình biến môi trường
+
+Từ PowerShell:
+
+```powershell
+cd D:\Blingkedln\backend
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+Mở `backend/.env`, thiết lập:
+
+- `DATABASE_URL`: connection string PostgreSQL lấy từ Supabase Dashboard → **Connect**. Nếu direct connection không dùng được trên mạng IPv4, thử **Session pooler**.
+- `JWT_ACCESS_SECRET` và `JWT_REFRESH_SECRET`: thay bằng các chuỗi ngẫu nhiên riêng, không dùng giá trị mẫu.
+- `FRONTEND_URL`: mặc định `http://localhost:3000`; cập nhật nếu frontend chạy ở địa chỉ khác.
+
+Không commit `.env`, không đưa `DATABASE_URL` hoặc database password vào frontend. Biến `NEXT_PUBLIC_SUPABASE_*` không cần thiết với luồng hiện tại. Repository có `.gitignore` loại trừ file `.env`.
+
+### 3. Cài dependencies và chạy API
+
+```powershell
+cd D:\Blingkedln\backend
+npm install
+npm run dev
+```
+
+API mặc định chạy tại `http://localhost:4000`. Kiểm tra `http://localhost:4000/health`; khi kết nối database thành công, phản hồi có `"database":"ok"`.
+
+Build backend:
+
+```powershell
+cd D:\Blingkedln\backend
+npm run build
+```
+
+## Chạy frontend
+
+Trong terminal khác:
+
+```powershell
+cd D:\Blingkedln\frontend
+npm install
+```
+
+Frontend mặc định gọi `http://localhost:4000/api`. Nếu backend chạy ở địa chỉ khác, tạo/cập nhật `frontend/.env.local`:
+
+```env
+NEXT_PUBLIC_API_URL=http://localhost:4000/api
+```
+
+Sau đó chạy:
+
+```powershell
+npm run dev
+```
+
+Mở `http://localhost:3000`. Build frontend bằng `npm run build` trong thư mục `frontend`.
+
+## API chính
+
+Các endpoint dưới đây có tiền tố `/api`, trừ `/health`.
+
+| Nhóm | Endpoint | Mô tả |
+| --- | --- | --- |
+| Health | `GET /health` | Kiểm tra API và kết nối database |
+| Auth | `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`, `GET /auth/me` | Tài khoản và phiên đăng nhập |
+| CV cá nhân | `GET/POST /cvs`, `PUT/DELETE /cvs/:id` | Quản lý CV của ứng viên |
+| Chợ CV | `GET /talents`, `GET /talents/:id` | Tìm và xem CV công khai |
+| Công ty | `GET /companies`, `GET /companies/:id`, `GET/PUT /my-company` | Danh sách và hồ sơ công ty |
+| Việc làm | `GET /jobs`, `GET /jobs/:id`, `GET /my-jobs`, `POST /jobs`, `PATCH /jobs/:id/status` | Tìm, đăng và quản lý tin |
+| Ứng tuyển | `POST /applications`, `GET /my-applications`, `GET /jobs/:jobId/applications`, `PATCH /applications/:id/status` | Nộp CV và xử lý đơn |
+| Kết nối | `POST /connections`, `GET /connections`, `PATCH /connections/:id/respond` | Gửi và phản hồi lời mời |
+
+Các endpoint quản lý cá nhân yêu cầu đăng nhập; endpoint ứng tuyển và kết nối còn kiểm tra vai trò ứng viên/nhà tuyển dụng.
+
+## Triển khai
+
+Khi deploy, cấu hình các biến môi trường tương ứng trên dịch vụ backend và frontend. Express API nên được deploy trên nền tảng hỗ trợ tiến trình Node.js; Supabase ở cấu hình này chỉ đóng vai trò PostgreSQL. Hãy giới hạn CORS theo domain frontend, dùng secrets riêng cho production và không bật quyền truy cập database từ frontend.
