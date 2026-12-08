@@ -28,10 +28,10 @@ export function Navbar() {
         <div className="flex items-center gap-8">
           <Link href="/" className="flex items-center gap-1.5">
             <span className="text-2xl font-extrabold tracking-tight text-[#00B14F]">
-              top<span className="text-slate-900">cv</span>
+              Apply<span className="text-slate-900">Nova</span>
             </span>
             <span className="rounded bg-[#E5F7ED] px-1.5 py-0.5 text-[10px] font-semibold text-[#00B14F]">
-              DEMO
+              NHÓM 12
             </span>
           </Link>
 

@@ -181,6 +181,72 @@ const DEMO_JOBS_BY_COMPANY: Record<number, DemoJobItem[]> = {
   ],
 };
 
+interface CompanyVisual {
+  cover: string;
+  logoText: string;
+  logoBg: string;
+}
+
+const COMPANY_VISUALS: Record<string, CompanyVisual> = {
+  'fpt software': {
+    cover: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=900&q=80',
+    logoText: 'FPT',
+    logoBg: 'bg-gradient-to-br from-orange-500 to-blue-600 text-white',
+  },
+  'vng corporation': {
+    cover: 'https://images.unsplash.com/photo-1497366811353-6870744d04b2?auto=format&fit=crop&w=900&q=80',
+    logoText: 'VNG',
+    logoBg: 'bg-gradient-to-br from-orange-500 to-red-600 text-white',
+  },
+  'momo (m_service)': {
+    cover: 'https://images.unsplash.com/photo-1556761175-5973dc0f32e7?auto=format&fit=crop&w=900&q=80',
+    logoText: 'MoMo',
+    logoBg: 'bg-gradient-to-br from-pink-600 to-rose-500 text-white',
+  },
+  'công ty cổ phần công nghệ fintech việt': {
+    cover: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=900&q=80',
+    logoText: 'FTV',
+    logoBg: 'bg-gradient-to-br from-emerald-500 to-teal-700 text-white',
+  },
+  'kiotviet software': {
+    cover: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=900&q=80',
+    logoText: 'KV',
+    logoBg: 'bg-gradient-to-br from-sky-500 to-blue-700 text-white',
+  },
+  'base.vn enterprise': {
+    cover: 'https://images.unsplash.com/photo-1504384308090-c894fdcc538d?auto=format&fit=crop&w=900&q=80',
+    logoText: 'Base',
+    logoBg: 'bg-gradient-to-br from-indigo-500 to-violet-700 text-white',
+  },
+  'shopee vietnam': {
+    cover: 'https://images.unsplash.com/photo-1519389950473-47ba0277781c?auto=format&fit=crop&w=900&q=80',
+    logoText: 'SP',
+    logoBg: 'bg-gradient-to-br from-orange-500 to-red-500 text-white',
+  },
+};
+
+const FALLBACK_COVERS = [
+  'https://images.unsplash.com/photo-1497215842964-222b430dc094?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1524758631624-e2822e304c36?auto=format&fit=crop&w=900&q=80',
+  'https://images.unsplash.com/photo-1497366754035-f200968a6e72?auto=format&fit=crop&w=900&q=80',
+];
+
+function getCompanyVisual(company: Company): CompanyVisual {
+  const key = company.name.trim().toLowerCase();
+  if (COMPANY_VISUALS[key]) return COMPANY_VISUALS[key];
+  const initials = company.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() || '')
+    .join('');
+  return {
+    cover: FALLBACK_COVERS[company.id % FALLBACK_COVERS.length],
+    logoText: initials || 'CO',
+    logoBg: 'bg-gradient-to-br from-[#00B14F] to-emerald-700 text-white',
+  };
+}
+
 export default function CompaniesPage() {
   const [companies, setCompanies] = useState<Company[]>([]);
   const [loading, setLoading] = useState(true);
@@ -246,59 +312,102 @@ export default function CompaniesPage() {
           ))}
         </div>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {companies.map((c) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => handleOpenCompany(c)}
-              className="w-full rounded-lg border border-slate-200 bg-white p-5 text-left transition-colors hover:border-[#00B14F]"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 bg-slate-50 text-[#00B14F]">
-                    <Building2 className="h-5 w-5" />
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+          {companies.map((c) => {
+            const visual = getCompanyVisual(c);
+            return (
+              <button
+                key={c.id}
+                type="button"
+                onClick={() => handleOpenCompany(c)}
+                className="group flex w-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-[#00B14F] hover:shadow-md"
+              >
+                {/* Ảnh bìa công ty */}
+                <div className="relative h-32 w-full overflow-hidden bg-slate-100">
+                  <img
+                    src={visual.cover}
+                    alt={c.name}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-slate-900/50 via-transparent to-transparent" />
+                  <span className="absolute right-3 top-3 rounded-full bg-white/95 px-2.5 py-0.5 text-xs font-semibold text-[#00B14F] shadow-sm">
+                    {c.open_jobs_count || 0} việc làm
+                  </span>
+                </div>
+
+                {/* Nội dung + Logo nổi */}
+                <div className="relative flex flex-1 flex-col px-5 pb-5 pt-3">
+                  <div className="-mt-9 mb-3 flex items-end justify-between">
+                    {c.logo_url ? (
+                      <img
+                        src={c.logo_url}
+                        alt={c.name}
+                        className="h-14 w-14 rounded-xl border-2 border-white bg-white object-contain p-1 shadow-md"
+                      />
+                    ) : (
+                      <div
+                        className={`flex h-14 w-14 items-center justify-center rounded-xl border-2 border-white text-sm font-extrabold tracking-tight shadow-md ${visual.logoBg}`}
+                      >
+                        {visual.logoText}
+                      </div>
+                    )}
                   </div>
-                  <div>
-                    <h2 className="flex items-center gap-1 font-semibold text-slate-900">
-                      {c.name}
-                      {c.is_verified && <CheckCircle2 className="h-4 w-4 text-[#00B14F]" />}
-                    </h2>
-                    <p className="text-xs text-slate-500">{c.company_size || 'Quy mô chưa cập nhật'}</p>
+
+                  <h2 className="flex items-center gap-1.5 text-base font-bold text-slate-900 group-hover:text-[#00B14F]">
+                    <span className="line-clamp-1">{c.name}</span>
+                    {c.is_verified && <CheckCircle2 className="h-4 w-4 shrink-0 text-[#00B14F]" />}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">{c.company_size || 'Quy mô chưa cập nhật'}</p>
+
+                  {c.description && (
+                    <p className="mt-2.5 line-clamp-2 text-xs leading-relaxed text-slate-600">{c.description}</p>
+                  )}
+
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 text-xs text-slate-500">
+                    {c.location && (
+                      <span className="flex items-center gap-1">
+                        <MapPin className="h-3.5 w-3.5 text-slate-400" /> {c.location}
+                      </span>
+                    )}
+                    <span className="flex items-center gap-1 font-semibold text-[#00B14F]">
+                      <Globe className="h-3.5 w-3.5" /> Xem chi tiết
+                    </span>
                   </div>
                 </div>
-                <span className="shrink-0 rounded bg-[#E5F7ED] px-2 py-0.5 text-xs font-semibold text-[#00B14F]">
-                  {c.open_jobs_count || 0} việc làm
-                </span>
-              </div>
-
-              {c.description && (
-                <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-slate-600">{c.description}</p>
-              )}
-
-              <div className="mt-4 flex flex-wrap items-center gap-3 text-xs text-slate-500">
-                {c.location && (
-                  <span className="flex items-center gap-1">
-                    <MapPin className="h-3.5 w-3.5" /> {c.location}
-                  </span>
-                )}
-                {c.website && (
-                  <span className="flex items-center gap-1 font-medium text-[#00B14F]">
-                    <Globe className="h-3.5 w-3.5" /> Xem chi tiết &amp; việc làm
-                  </span>
-                )}
-              </div>
-            </button>
-          ))}
+              </button>
+            );
+          })}
         </div>
       )}
 
       {/* Modal Chi tiết Công ty & Việc làm */}
-      {selectedCompany && (
+      {selectedCompany && (() => {
+        const modalVisual = getCompanyVisual(selectedCompany);
+        return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-lg bg-white p-6 shadow-xl">
-            <div className="flex items-start justify-between border-b border-slate-200 pb-4">
-              <div>
+          <div className="max-h-[85vh] w-full max-w-3xl overflow-y-auto rounded-xl bg-white shadow-xl">
+            <div className="relative h-40 w-full overflow-hidden bg-slate-100">
+              <img
+                src={modalVisual.cover}
+                alt={selectedCompany.name}
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-900/60 via-transparent to-transparent" />
+              <button
+                onClick={() => setSelectedCompany(null)}
+                className="absolute right-3 top-3 rounded-full bg-white/90 p-1.5 text-slate-600 shadow hover:bg-white hover:text-slate-900"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="p-6">
+            <div className="-mt-12 flex items-end gap-4 border-b border-slate-200 pb-4">
+              <div
+                className={`relative flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border-2 border-white text-base font-extrabold shadow-md ${modalVisual.logoBg}`}
+              >
+                {modalVisual.logoText}
+              </div>
+              <div className="pt-6">
                 <h2 className="flex items-center gap-1.5 text-xl font-bold text-slate-900">
                   {selectedCompany.name}
                   {selectedCompany.is_verified && <CheckCircle2 className="h-5 w-5 text-[#00B14F]" />}
@@ -307,12 +416,6 @@ export default function CompaniesPage() {
                   {selectedCompany.location} • {selectedCompany.company_size}
                 </p>
               </div>
-              <button
-                onClick={() => setSelectedCompany(null)}
-                className="rounded-md p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-              >
-                <X className="h-5 w-5" />
-              </button>
             </div>
 
             {selectedCompany.description && (
@@ -363,9 +466,11 @@ export default function CompaniesPage() {
                 </div>
               )}
             </div>
+            </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 }

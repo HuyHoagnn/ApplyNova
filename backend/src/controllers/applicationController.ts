@@ -4,9 +4,26 @@ import { AuthRequest } from '../middlewares/auth';
 
 export async function applyToJob(req: AuthRequest, res: Response) {
   try {
-    const { job_id, cv_id, cover_letter } = req.body;
+    const { job_id, cv_id, cover_letter, consent_accepted } = req.body;
     if (!job_id || !cv_id) {
       res.status(400).json({ message: 'Vui lòng chọn CV để ứng tuyển' });
+      return;
+    }
+
+    // Quy tắc V07: Đồng ý xử lý dữ liệu cá nhân là bắt buộc
+    if (!consent_accepted) {
+      res.status(400).json({ message: 'Cần đồng ý xử lý dữ liệu cá nhân theo chính sách để tiếp tục' });
+      return;
+    }
+
+    // Quy tắc V06: Chỉ tin tuyển dụng đang mở
+    const jobRes = await pool.query('SELECT id, status FROM jobs WHERE id = $1', [Number(job_id)]);
+    if (jobRes.rows.length === 0) {
+      res.status(404).json({ message: 'Không tìm thấy tin tuyển dụng' });
+      return;
+    }
+    if (jobRes.rows[0].status !== 'OPEN') {
+      res.status(400).json({ message: 'Tin tuyển dụng không còn nhận hồ sơ' });
       return;
     }
 
@@ -19,12 +36,13 @@ export async function applyToJob(req: AuthRequest, res: Response) {
       return;
     }
 
+    // Quy tắc V05: Không được nộp trùng cùng vị trí khi đang hoạt động
     const existing = await pool.query(
       'SELECT id FROM applications WHERE job_id = $1 AND candidate_id = $2',
       [Number(job_id), req.user!.id]
     );
     if (existing.rowCount) {
-      res.status(409).json({ message: 'Bạn đã ứng tuyển công việc này rồi' });
+      res.status(409).json({ message: 'Bạn đã có hồ sơ cho vị trí này rồi' });
       return;
     }
 
@@ -42,7 +60,14 @@ export async function applyToJob(req: AuthRequest, res: Response) {
        RETURNING id`,
       [Number(job_id), req.user!.id, Number(cv_id), JSON.stringify(cvSnapshot), cover_letter || null]
     );
-    res.status(201).json({ id: result.rows[0].id, message: 'Ứng tuyển thành công' });
+    const appId = result.rows[0].id;
+    const applicationCode = `APP${String(appId).padStart(3, '0')}`;
+    res.status(201).json({
+      id: appId,
+      application_code: applicationCode,
+      status: 'PENDING',
+      message: `Ứng tuyển thành công! Mã hồ sơ của bạn là ${applicationCode}`,
+    });
   } catch (err) {
     console.error('applyToJob error:', err);
     res.status(500).json({ message: 'Lỗi khi nộp đơn ứng tuyển' });

@@ -7,8 +7,8 @@ import { Navbar } from '@/components/Navbar';
 const inter = Inter({ subsets: ['latin', 'vietnamese'] });
 
 export const metadata: Metadata = {
-  title: 'TalentHub — Chợ CV & Tuyển dụng hai chiều',
-  description: 'Nền tảng kết nối ứng viên và nhà tuyển dụng theo hai chiều: Chợ CV chủ động và Danh sách việc làm.',
+  title: 'ApplyNova — Chuyển đổi số quy trình tạo & quản lý hồ sơ ứng tuyển',
+  description: 'Hệ thống ApplyNova (Nhóm 12): Chuyển đổi số quy trình tạo, nộp, sàng lọc và quản lý hồ sơ ứng tuyển trực tuyến.',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

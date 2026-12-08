@@ -17,7 +17,9 @@ export default function JobsPage() {
   const [myCvs, setMyCvs] = useState<CvRecord[]>([]);
   const [selectedCvId, setSelectedCvId] = useState<number | ''>('');
   const [coverLetter, setCoverLetter] = useState('');
+  const [consentAccepted, setConsentAccepted] = useState(false);
   const [applyMsg, setApplyMsg] = useState('');
+  const [applyError, setApplyError] = useState('');
   const [applying, setApplying] = useState(false);
 
   const fetchJobs = async () => {
@@ -29,7 +31,12 @@ export default function JobsPage() {
       const data = await apiFetch<{ jobs: Job[] }>(`/jobs?${params.toString()}`);
       setJobs(data.jobs);
       if (data.jobs.length > 0 && !selectedJob) {
-        setSelectedJob(data.jobs[0]);
+        const urlJobId =
+          typeof window !== 'undefined'
+            ? Number(new URLSearchParams(window.location.search).get('jobId'))
+            : 0;
+        const matched = urlJobId ? data.jobs.find((j) => j.id === urlJobId) : null;
+        setSelectedJob(matched || data.jobs[0]);
       }
     } catch {
       setJobs([]);
@@ -56,21 +63,32 @@ export default function JobsPage() {
   const handleApply = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedJob || !selectedCvId) return;
+    if (!consentAccepted) {
+      setApplyError('Vui lòng đồng ý xử lý dữ liệu cá nhân theo chính sách để tiếp tục.');
+      return;
+    }
     setApplying(true);
     setApplyMsg('');
+    setApplyError('');
     try {
-      await apiFetch('/applications', {
+      const res = await apiFetch<{ application_code?: string; message?: string }>('/applications', {
         method: 'POST',
         body: JSON.stringify({
           job_id: selectedJob.id,
           cv_id: Number(selectedCvId),
           cover_letter: coverLetter,
+          consent_accepted: consentAccepted,
         }),
       });
-      setApplyMsg('Ứng tuyển thành công!');
+      setApplyMsg(
+        res.application_code
+          ? `Nộp hồ sơ thành công! Mã hồ sơ: ${res.application_code} (Trạng thái: Mới)`
+          : res.message || 'Ứng tuyển thành công!'
+      );
       setCoverLetter('');
+      setConsentAccepted(false);
     } catch (err: any) {
-      setApplyMsg(err.message || 'Không thể ứng tuyển');
+      setApplyError(err.message || 'Không thể ứng tuyển');
     } finally {
       setApplying(false);
     }
@@ -224,11 +242,26 @@ export default function JobsPage() {
                       </div>
                       <textarea
                         rows={2}
-                        placeholder="Thư giới thiệu ngắn (không bắt buộc)..."
+                        placeholder="Thư giới thiệu (Cover letter - không bắt buộc)..."
                         value={coverLetter}
                         onChange={(e) => setCoverLetter(e.target.value)}
                         className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm"
                       />
+                      <label className="flex items-start gap-2 text-xs text-slate-600 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={consentAccepted}
+                          onChange={(e) => {
+                            setConsentAccepted(e.target.checked);
+                            if (e.target.checked) setApplyError('');
+                          }}
+                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-600"
+                        />
+                        <span>
+                          Tôi đồng ý xử lý dữ liệu cá nhân theo chính sách bảo mật (Nghị định 13/2023/NĐ-CP) để phục vụ quy trình tuyển dụng.
+                        </span>
+                      </label>
+                      {applyError && <p className="text-sm font-medium text-red-600">{applyError}</p>}
                       {applyMsg && <p className="text-sm font-medium text-emerald-700">{applyMsg}</p>}
                     </form>
                   ) : (
