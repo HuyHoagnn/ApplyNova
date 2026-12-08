@@ -6,10 +6,16 @@ import { pool } from './config/db';
 import routes from './routes';
 
 const app = express();
+app.set('trust proxy', 1);
+
+const allowedOrigins = env.frontendUrl
+  .split(',')
+  .map((u) => u.trim().replace(/\/$/, ''))
+  .filter(Boolean);
 
 app.use(
   cors({
-    origin: env.frontendUrl,
+    origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
     credentials: true,
   })
 );
