@@ -1,13 +1,18 @@
-import mysql from 'mysql2/promise';
+import { Pool } from 'pg';
 import { env } from './env';
 
-export const pool = mysql.createPool({
-  host: env.dbHost,
-  port: env.dbPort,
-  user: env.dbUser,
-  password: env.dbPassword,
-  database: env.dbName,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0,
+const connectionUrl = new URL(env.databaseUrl);
+const requiresSsl =
+  connectionUrl.searchParams.has('sslmode') ||
+  connectionUrl.hostname.includes('supabase');
+connectionUrl.searchParams.delete('sslmode');
+
+export const pool = new Pool({
+  connectionString: connectionUrl.toString(),
+  ssl: requiresSsl ? { rejectUnauthorized: false } : undefined,
+  max: 10,
+});
+
+pool.on('error', (err) => {
+  console.error('Unexpected PostgreSQL pool error:', err);
 });
